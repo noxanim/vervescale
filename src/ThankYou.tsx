@@ -37,16 +37,37 @@ export default function ThankYou() {
         }
       }
 
+      let paymentValue = 75000;
+      let planName = "VerveScale Media Buying Plan";
+      try {
+        const urlParams = new URLSearchParams(window.location.search);
+        const paramAmount = urlParams.get("amount") || urlParams.get("value");
+        if (paramAmount && !isNaN(Number(paramAmount))) {
+          paymentValue = Number(paramAmount);
+        }
+        const paramPlan = urlParams.get("plan");
+        if (paramPlan) {
+          planName = paramPlan;
+        }
+      } catch {}
+
       if (typeof (window as any).lintrk === "function") {
         (window as any).lintrk("track");
       }
 
       if (typeof (window as any).fbq === "function") {
-        (window as any).fbq("track", "Purchase");
+        (window as any).fbq("track", "Purchase", {
+          currency: "NGN",
+          value: paymentValue
+        });
       }
 
       if (typeof (window as any).rdt === "function") {
-        (window as any).rdt("track", "Purchase");
+        (window as any).rdt("track", "Purchase", {
+          currency: "NGN",
+          transactionId: "VS_" + Date.now(),
+          value: paymentValue
+        });
       }
 
       // TikTok Pixel initialization & tracking
@@ -108,7 +129,22 @@ export default function ThankYou() {
 
       if (typeof (window as any).ttq !== "undefined") {
         (window as any).ttq.page();
-        (window as any).ttq.track("CompletePayment");
+        (window as any).ttq.track("CompletePayment", {
+          content_type: "product",
+          quantity: 1,
+          content_id: "vervescale-media-buying",
+          content_name: planName,
+          currency: "NGN",
+          value: paymentValue,
+          contents: [
+            {
+              content_id: "vervescale-media-buying",
+              content_name: planName,
+              quantity: 1,
+              price: paymentValue
+            }
+          ]
+        });
       }
 
       if (typeof (window as any).dataLayer !== "undefined") {

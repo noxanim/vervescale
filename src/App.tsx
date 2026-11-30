@@ -646,7 +646,7 @@ export default function App(){
               }).catch(() => {});
             } catch {}
 
-            window.location.href = "/thank-you";
+            window.location.href = `/thank-you?amount=${response.amount || amount}&plan=${encodeURIComponent(selectedPlanName || selectedPlan)}`;
           } else {
             setIsSending(false);
           }
