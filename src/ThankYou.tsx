@@ -129,7 +129,7 @@ export default function ThankYou() {
 
       if (typeof (window as any).ttq !== "undefined") {
         (window as any).ttq.page();
-        (window as any).ttq.track("CompletePayment", {
+        const eventPayload = {
           content_type: "product",
           quantity: 1,
           content_id: "vervescale-media-buying",
@@ -144,7 +144,10 @@ export default function ThankYou() {
               price: paymentValue
             }
           ]
-        });
+        };
+        (window as any).ttq.track("Purchase", eventPayload);
+        (window as any).ttq.track("CompletePayment", eventPayload);
+        (window as any).ttq.track("PlaceAnOrder", eventPayload);
       }
 
       if (typeof (window as any).dataLayer !== "undefined") {
