@@ -101,7 +101,7 @@ export default function ThankYou() {
             e.parentNode.insertBefore(n, e);
           };
 
-          ttq.load("DC6F1GBC77U8PRO9NBI0");
+          ttq.load("DC6GE6JC77U703IGTBB0");
           ttq.page();
         })(window, document, "ttq");
       }
