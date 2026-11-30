@@ -952,6 +952,7 @@ export default function App(){
                   <li><a href="#services" className="hover:text-white transition">Instagram Ads Media Buyer Nigeria</a></li>
                   <li><a href="#how" className="hover:text-white transition">WhatsApp Sales Funnel Setup</a></li>
                   <li><a href="#pricing" className="hover:text-white transition">Performance Marketing &amp; ROAS Scaling</a></li>
+                  <li><a href="/meta-ads-mistakes" className="hover:text-[#FF8A2A] transition font-semibold text-[#FF8A2A]">Guide: 5 Meta Business Manager Mistakes (Ad Setup)</a></li>
                   <li><a href="#contact" className="hover:text-white transition">Meta Pixel &amp; Business Manager Setup</a></li>
                 </ul>
               </div>
