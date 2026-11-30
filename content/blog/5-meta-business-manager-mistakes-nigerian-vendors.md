@@ -195,9 +195,6 @@ Click the link below to get started immediately:
 
 🔗 **[Order the VerveScale Ad Setup Package via Flutterwave](https://flutterwave.com/pay/mpfzyxnayygm)**
 
-*Prefer to talk to our media buying team first?*  
-💬 **[Chat directly with us on WhatsApp (0813 583 1548)](https://wa.me/2348135831548?text=Hi%20VerveScale,%20I%20read%20your%20article%20on%20Meta%20Business%20Manager%20mistakes.%20I%20want%20to%20get%20the%20Ad%20Setup%20Package%20(₦20,000)%20for%20my%20business.)**
-
 ---
 
 ### Frequently Asked Questions

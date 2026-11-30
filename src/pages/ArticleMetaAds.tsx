@@ -27,8 +27,6 @@ import footerLogo from "../assets/verve_arrow.webp";
 
 export default function ArticleMetaAds() {
   const FLUTTERWAVE_URL = "https://flutterwave.com/pay/mpfzyxnayygm";
-  const WHATSAPP_URL =
-    "https://wa.me/2348135831548?text=Hi%20VerveScale,%20I%20read%20your%20article%20on%20Meta%20Business%20Manager%20mistakes.%20I%20want%20to%20get%20the%20Ad%20Setup%20Package%20(₦20,000)%20for%20my%20business.";
 
   return (
     <div className="min-h-screen bg-[#050E1A] text-white selection:bg-[#FF8A2A] selection:text-white">
@@ -57,15 +55,6 @@ export default function ArticleMetaAds() {
           </a>
 
           <div className="flex items-center gap-3">
-            <a
-              href="https://wa.me/2348135831548"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hidden items-center gap-1.5 text-xs font-semibold text-[#C7D6E3] transition hover:text-white sm:flex"
-            >
-              <MessageCircle size={15} className="text-[#25D366]" />
-              <span>0813 583 1548</span>
-            </a>
             <a
               href={FLUTTERWAVE_URL}
               target="_blank"
@@ -520,26 +509,16 @@ export default function ArticleMetaAds() {
               </div>
             </div>
 
-            {/* [ACTION] High-Converting CTA Buttons */}
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            {/* [ACTION] High-Converting CTA Button */}
+            <div className="mt-8">
               <a
                 href={FLUTTERWAVE_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#FF8A2A] to-[#FF5E00] px-6 py-4 text-center text-sm font-bold text-white shadow-xl shadow-orange-600/30 transition hover:brightness-110 active:scale-95"
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#FF8A2A] to-[#FF5E00] px-6 py-4 text-center text-base font-bold text-white shadow-xl shadow-orange-600/30 transition hover:brightness-110 active:scale-95"
               >
                 <span>Get Your Ad Setup Package (₦20,000)</span>
                 <ArrowRight size={18} />
-              </a>
-
-              <a
-                href={WHATSAPP_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center justify-center gap-2 rounded-xl border border-white/20 bg-[#0A2340] px-6 py-4 text-center text-sm font-bold text-white transition hover:bg-[#0F2F4D]"
-              >
-                <MessageCircle size={18} className="text-[#25D366]" />
-                <span>Talk to Us on WhatsApp</span>
               </a>
             </div>
 
@@ -642,24 +621,15 @@ export default function ArticleMetaAds() {
             Protect your business, prevent payment flags, and get your Meta advertising foundation set up cleanly today.
           </p>
 
-          <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
+          <div className="mt-6 flex justify-center">
             <a
               href={FLUTTERWAVE_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#FF8A2A] to-[#FF5E00] px-8 py-4 text-sm font-bold text-white shadow-xl shadow-orange-600/30 transition hover:brightness-110 sm:w-auto"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#FF8A2A] to-[#FF5E00] px-8 py-4 text-base font-bold text-white shadow-xl shadow-orange-600/30 transition hover:brightness-110 sm:w-auto"
             >
               <span>Get the Ad Setup Package — ₦20,000</span>
-              <ArrowRight size={16} />
-            </a>
-            <a
-              href={WHATSAPP_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-white/20 bg-transparent px-6 py-4 text-sm font-bold text-white transition hover:bg-white/5 sm:w-auto"
-            >
-              <MessageCircle size={18} className="text-[#25D366]" />
-              <span>Chat on WhatsApp (0813 583 1548)</span>
+              <ArrowRight size={18} />
             </a>
           </div>
         </section>
@@ -674,7 +644,6 @@ export default function ArticleMetaAds() {
           </div>
           <div className="flex gap-4">
             <a href="/" className="hover:text-white transition">Home</a>
-            <a href="https://wa.me/2348135831548" target="_blank" rel="noopener noreferrer" className="hover:text-white transition">WhatsApp</a>
             <a href="mailto:miraabel32@gmail.com" className="hover:text-white transition">Contact</a>
           </div>
         </div>
