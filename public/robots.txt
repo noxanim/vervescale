@@ -1,20 +1,23 @@
 # robots.txt for VerveScale Digital (https://www.vervescaledigital.com.ng)
 # Allows all major search engines and modern AI crawlers
 
-User-agent: *
+# Google AI (Gemini grounding/retrieval) & Google Search
+User-agent: Google-Extended
 Allow: /
 
-# Google Search & Google AI
 User-agent: Googlebot
 Allow: /
-User-agent: Google-Extended
+
+User-agent: *
 Allow: /
 
 # OpenAI / ChatGPT / SearchGPT
 User-agent: GPTBot
 Allow: /
+
 User-agent: ChatGPT-User
 Allow: /
+
 User-agent: OAI-SearchBot
 Allow: /
 
@@ -25,6 +28,7 @@ Allow: /
 # Anthropic / Claude
 User-agent: ClaudeBot
 Allow: /
+
 User-agent: anthropic-ai
 Allow: /
 
@@ -35,6 +39,7 @@ Allow: /
 # Apple AI & Siri
 User-agent: Applebot
 Allow: /
+
 User-agent: Applebot-Extended
 Allow: /
 
