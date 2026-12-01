@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
+import { trackMetaEvent } from "../lib/metaTracking";
 import {
   AlertTriangle,
   ShieldAlert,
@@ -27,6 +28,29 @@ import footerLogo from "../assets/verve_arrow.webp";
 
 export default function ArticleMetaAds() {
   const FLUTTERWAVE_URL = "https://flutterwave.com/pay/mpfzyxnayygm";
+  const hasTrackedViewRef = useRef(false);
+
+  useEffect(() => {
+    if (hasTrackedViewRef.current) return;
+    hasTrackedViewRef.current = true;
+    trackMetaEvent({
+      eventName: "ViewContent",
+      value: 20000,
+      currency: "NGN",
+      contentName: "Setup Only — 5 Meta Business Manager Mistakes",
+      contentId: "vervescale-setup-only"
+    });
+  }, []);
+
+  const handleCheckoutClick = () => {
+    trackMetaEvent({
+      eventName: "InitiateCheckout",
+      value: 20000,
+      currency: "NGN",
+      contentName: "Setup Only",
+      contentId: "vervescale-setup-only"
+    });
+  };
 
   return (
     <div className="min-h-screen bg-[#050E1A] text-white selection:bg-[#FF8A2A] selection:text-white">
@@ -59,6 +83,7 @@ export default function ArticleMetaAds() {
               href={FLUTTERWAVE_URL}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={handleCheckoutClick}
               className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#FF8A2A] to-[#FF5E00] px-4 py-2 text-xs font-bold text-white shadow-lg shadow-orange-600/20 transition hover:brightness-110 active:scale-95"
             >
               <span>Get Ad Setup (₦20,000)</span>
@@ -515,6 +540,7 @@ export default function ArticleMetaAds() {
                 href={FLUTTERWAVE_URL}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={handleCheckoutClick}
                 className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#FF8A2A] to-[#FF5E00] px-6 py-4 text-center text-base font-bold text-white shadow-xl shadow-orange-600/30 transition hover:brightness-110 active:scale-95"
               >
                 <span>Get Your Ad Setup Package (₦20,000)</span>
@@ -626,6 +652,7 @@ export default function ArticleMetaAds() {
               href={FLUTTERWAVE_URL}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={handleCheckoutClick}
               className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#FF8A2A] to-[#FF5E00] px-8 py-4 text-base font-bold text-white shadow-xl shadow-orange-600/30 transition hover:brightness-110 sm:w-auto"
             >
               <span>Get the Ad Setup Package — ₦20,000</span>
@@ -644,7 +671,7 @@ export default function ArticleMetaAds() {
           </div>
           <div className="flex gap-4">
             <a href="/" className="hover:text-white transition">Home</a>
-            <a href="mailto:miraabel32@gmail.com" className="hover:text-white transition">Contact</a>
+            <a href="mailto:miraabel32@gmail.com" onClick={() => trackMetaEvent({ eventName: "Contact", contentName: "Article Email Contact", contentId: "vervescale-email-contact" })} className="hover:text-white transition">Contact</a>
           </div>
         </div>
       </footer>

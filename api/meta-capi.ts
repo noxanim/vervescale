@@ -9,6 +9,7 @@ const ALLOWED_EVENTS = new Set([
   "InitiateCheckout",
   "Lead",
   "ViewContent",
+  "Contact",
   "PageView"
 ]);
 

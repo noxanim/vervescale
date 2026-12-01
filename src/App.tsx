@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { ArrowRight, ArrowUpRight, BadgeCheck, CalendarClock, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Compass, Flame, Megaphone, MessageCircle, PenLine, Search, Sparkles, Star, StarHalf, Target, TrendingUp, Zap, ShieldCheck, X } from "lucide-react";
+import { buildEventId, slugifyPlanId, trackMetaEvent } from "./lib/metaTracking";
 import logoWhite from "./assets/vervescale_logo_white.webp";
 import vArrow from "./assets/verve_arrow.webp";
 import footerLogo from "./assets/verve_arrow.webp";
@@ -553,6 +554,19 @@ export default function App(){
     }
   }, [isSetupOnly, setupBudget]);
   const [isSending,setIsSending] = useState(false);
+  const hasTrackedViewRef = useRef(false);
+
+  useEffect(() => {
+    if (hasTrackedViewRef.current) return;
+    hasTrackedViewRef.current = true;
+    trackMetaEvent({
+      eventName: "ViewContent",
+      value: 75000,
+      currency: "NGN",
+      contentName: "VerveScale Digital — Meta Ads Agency",
+      contentId: "vervescale-home"
+    });
+  }, []);
 
   const goToForm = (plan:string) => {
     setSelectedPlan(plan);
@@ -573,6 +587,24 @@ export default function App(){
     const planDetails = planName ? planPaymentDetails[planName] : undefined;
     const amount = planDetails?.amount ?? 75000;
     const txRef = `VS_${Date.now()}_${Math.floor(Math.random() * 1000000)}`;
+    const contentName = planName || selectedPlan || "VerveScale Media Buying Plan";
+    const contentId = slugifyPlanId(contentName);
+    const trackingUser = {
+      email: form.email.trim(),
+      phone: form.whatsapp.trim(),
+      name: form.name.trim(),
+      external_id: txRef
+    };
+
+    trackMetaEvent({
+      eventName: "Lead",
+      eventId: buildEventId("lead", txRef),
+      value: amount,
+      currency: "NGN",
+      contentName,
+      contentId,
+      user: trackingUser
+    });
 
     try {
       fetch("https://formsubmit.co/ajax/b9b501a5ebe69924b6d7c1e2618256a8", {
@@ -604,6 +636,16 @@ export default function App(){
       if (typeof window.FlutterwaveCheckout !== "function") {
         throw new Error("Flutterwave Checkout script not available");
       }
+
+      trackMetaEvent({
+        eventName: "InitiateCheckout",
+        eventId: buildEventId("ic", txRef),
+        value: amount,
+        currency: "NGN",
+        contentName,
+        contentId,
+        user: trackingUser
+      });
 
       window.FlutterwaveCheckout({
         public_key: FLUTTERWAVE_PUBLIC_KEY,
@@ -654,7 +696,8 @@ export default function App(){
               typeof response.currency === "string" && /^[A-Za-z]{3}$/.test(response.currency.trim())
                 ? response.currency.trim().toUpperCase()
                 : "NGN";
-            const confirmedTxRef = response.tx_ref || txRef;
+            const confirmedTxRef = String(response.tx_ref || txRef);
+            const purchaseEventId = buildEventId("purchase", confirmedTxRef);
             try {
               sessionStorage.setItem(
                 "vs_last_purchase_user",
@@ -665,8 +708,27 @@ export default function App(){
                   txRef: confirmedTxRef
                 })
               );
+              sessionStorage.setItem(`vs_purchase_sent_${confirmedTxRef}`, purchaseEventId);
             } catch {}
-            window.location.href = `/thank-you?amount=${encodeURIComponent(String(confirmedAmount))}&currency=${encodeURIComponent(confirmedCurrency)}&plan=${encodeURIComponent(selectedPlanName || selectedPlan)}&tx_ref=${encodeURIComponent(String(confirmedTxRef))}`;
+
+            trackMetaEvent({
+              eventName: "Purchase",
+              eventId: purchaseEventId,
+              value: confirmedAmount,
+              currency: confirmedCurrency,
+              contentName: selectedPlanName || selectedPlan,
+              contentId: slugifyPlanId(selectedPlanName || selectedPlan),
+              user: {
+                email: form.email.trim(),
+                phone: form.whatsapp.trim(),
+                name: form.name.trim(),
+                external_id: confirmedTxRef
+              }
+            });
+
+            window.setTimeout(() => {
+              window.location.href = `/thank-you?amount=${encodeURIComponent(String(confirmedAmount))}&currency=${encodeURIComponent(confirmedCurrency)}&plan=${encodeURIComponent(selectedPlanName || selectedPlan)}&tx_ref=${encodeURIComponent(confirmedTxRef)}`;
+            }, 150);
           } else {
             setIsSending(false);
           }
@@ -677,6 +739,15 @@ export default function App(){
       });
     } catch (err) {
       console.error("Flutterwave inline checkout failed, fallback to payment link:", err);
+      trackMetaEvent({
+        eventName: "InitiateCheckout",
+        eventId: buildEventId("ic", txRef),
+        value: amount,
+        currency: "NGN",
+        contentName,
+        contentId,
+        user: trackingUser
+      });
       const paymentUrl = planDetails?.paymentUrl;
       const destination = paymentUrl ?? "https://flutterwave.com/pay/puvwlyl3fcce";
       window.location.href = destination;
@@ -954,7 +1025,7 @@ export default function App(){
       <footer className="bg-[#030A13] text-white border-t border-white/10">
         <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:px-6 md:grid-cols-[1.2fr_.8fr_1fr]">
           <div className="bg-transparent" style={{ background:"transparent", border:"none", boxShadow:"none", padding:0 }}><a href="#top" className="flex items-center gap-3 min-w-0 bg-transparent" style={{ background:"transparent", border:"none", boxShadow:"none", padding:0 }}><img src={footerLogo} alt="VerveScale Digital logo" className="h-[56px] w-auto shrink-0 object-contain bg-transparent" style={{ background:"transparent", border:"none", boxShadow:"none", padding:0 }} /><span className="leading-none min-w-0"><span className="block truncate text-[20px] font-extrabold tracking-tight">VerveScale <span className="text-[#FF8A2A]">Digital</span></span><span className="mt-1 block text-[9px] font-bold uppercase tracking-[.22em] text-[#8A9DB0]">Premium Media Buying</span></span></a><p className="mt-4 max-w-sm text-sm leading-relaxed text-[#C7D6E3]">Media buying that sells — not just runs ads. Cold strangers, turned into paying customers.</p></div>
-          <div><h3 className="font-extrabold text-white">Contact</h3><p className="mt-3 text-sm leading-relaxed">Phone / WhatsApp:<br/><a href="https://wa.me/2348135831548" target="_blank" rel="noopener" className="font-bold underline">0813 583 1548</a></p><p className="mt-3 text-sm leading-relaxed">Email:<br/><a href="mailto:miraabel32@gmail.com" className="font-bold underline [overflow-wrap:anywhere]">miraabel32@gmail.com</a></p></div>
+          <div><h3 className="font-extrabold text-white">Contact</h3><p className="mt-3 text-sm leading-relaxed">Phone / WhatsApp:<br/><a href="https://wa.me/2348135831548" target="_blank" rel="noopener" onClick={() => trackMetaEvent({ eventName: "Contact", contentName: "WhatsApp Footer Link", contentId: "vervescale-whatsapp-contact" })} className="font-bold underline">0813 583 1548</a></p><p className="mt-3 text-sm leading-relaxed">Email:<br/><a href="mailto:miraabel32@gmail.com" onClick={() => trackMetaEvent({ eventName: "Contact", contentName: "Email Footer Link", contentId: "vervescale-email-contact" })} className="font-bold underline [overflow-wrap:anywhere]">miraabel32@gmail.com</a></p></div>
           <div><h3 className="font-extrabold text-white">Location</h3><p className="mt-3 text-sm leading-relaxed text-[#C7D6E3]">Owode Wole Oludare Langbasa Close, 21 Oke Ira, Ajah / Lekki, Lagos State, Nigeria<br/><span className="font-bold text-white">Walk-in by appointment.</span></p></div>
         </div>
         {/* SEO Topical Keywords & Service Coverage Cluster */}
@@ -1004,7 +1075,7 @@ export default function App(){
 
       {/* STICKY CTA — mobile / tablet portrait only. Hidden on landscape, laptop and desktop via CSS. */}
       <div id="stickyCta" className="sticky-cta sticky-bottom-cta fixed inset-x-0 bottom-0 z-50 border-t border-white/10 bg-[#050E1A]/95 p-3 shadow-[0_-10px_30px_rgba(0,0,0,.4)] backdrop-blur">
-        <div className="flex gap-2"><a href="https://wa.me/2348135831548" target="_blank" rel="noopener" className="whatsapp-floating-cta flex flex-1 items-center justify-center gap-2 rounded-full border border-[#25D366] bg-transparent py-3 text-sm font-extrabold text-[#25D366]"><MessageCircle size={18}/> WhatsApp Us</a><button type="button" onClick={()=>goToForm("Setup Only — One-Time")} className="flex flex-[1.3] items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#FF8A2A] to-[#FF5E00] py-3 text-sm font-extrabold text-white">Ad Setup <ArrowRight size={16}/></button></div>
+        <div className="flex gap-2"><a href="https://wa.me/2348135831548" target="_blank" rel="noopener" onClick={() => trackMetaEvent({ eventName: "Contact", contentName: "WhatsApp Sticky CTA", contentId: "vervescale-whatsapp-contact" })} className="whatsapp-floating-cta flex flex-1 items-center justify-center gap-2 rounded-full border border-[#25D366] bg-transparent py-3 text-sm font-extrabold text-[#25D366]"><MessageCircle size={18}/> WhatsApp Us</a><button type="button" onClick={()=>goToForm("Setup Only — One-Time")} className="flex flex-[1.3] items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#FF8A2A] to-[#FF5E00] py-3 text-sm font-extrabold text-white">Ad Setup <ArrowRight size={16}/></button></div>
       </div>
 
       {/* FLOATING SOCIAL PROOF */}
