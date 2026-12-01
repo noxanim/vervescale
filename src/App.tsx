@@ -646,7 +646,27 @@ export default function App(){
               }).catch(() => {});
             } catch {}
 
-            window.location.href = `/thank-you?amount=${response.amount || amount}&plan=${encodeURIComponent(selectedPlanName || selectedPlan)}`;
+            const confirmedAmount =
+              typeof response.amount === "number" && Number.isFinite(response.amount) && response.amount > 0
+                ? response.amount
+                : amount;
+            const confirmedCurrency =
+              typeof response.currency === "string" && /^[A-Za-z]{3}$/.test(response.currency.trim())
+                ? response.currency.trim().toUpperCase()
+                : "NGN";
+            const confirmedTxRef = response.tx_ref || txRef;
+            try {
+              sessionStorage.setItem(
+                "vs_last_purchase_user",
+                JSON.stringify({
+                  email: form.email.trim(),
+                  phone: form.whatsapp.trim(),
+                  name: form.name.trim(),
+                  txRef: confirmedTxRef
+                })
+              );
+            } catch {}
+            window.location.href = `/thank-you?amount=${encodeURIComponent(String(confirmedAmount))}&currency=${encodeURIComponent(confirmedCurrency)}&plan=${encodeURIComponent(selectedPlanName || selectedPlan)}&tx_ref=${encodeURIComponent(String(confirmedTxRef))}`;
           } else {
             setIsSending(false);
           }

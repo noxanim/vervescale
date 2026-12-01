@@ -1,5 +1,171 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import logoUrl from "./assets/thank_you_logo.webp";
+
+const META_PIXEL_ID = "1873021890505457";
+
+const PLAN_DEFAULT_AMOUNTS: Record<string, number> = {
+  "setup only": 20000,
+  "audit": 45000,
+  "launch": 75000,
+  "build": 150000,
+  "full funnel": 250000,
+  "essential": 110000,
+  "growth": 165000,
+  "scale": 290000
+};
+
+function parsePositiveAmount(raw: string | null): number | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.startsWith("-")) return null;
+  const cleaned = trimmed.replace(/[₦$,\s]/g, "");
+  if (!/^\d+(\.\d+)?$/.test(cleaned)) return null;
+  const parsed = Number(cleaned);
+  if (!Number.isFinite(parsed) || parsed <= 0) return null;
+  return Math.round(parsed * 100) / 100;
+}
+
+function normalizeCurrency(raw: string | null): string {
+  if (!raw) return "NGN";
+  const cleaned = raw.trim().toUpperCase();
+  return /^[A-Z]{3}$/.test(cleaned) ? cleaned : "NGN";
+}
+
+function resolvePurchaseDetails() {
+  const defaultPlanName = "VerveScale Media Buying Plan";
+  let value = 75000;
+  let currency = "NGN";
+  let planName = defaultPlanName;
+  let txRef: string | null = null;
+
+  if (typeof window !== "undefined") {
+    try {
+      const urlParams = new URLSearchParams(window.location.search);
+      const paramPlan = urlParams.get("plan")?.trim();
+      if (paramPlan) {
+        planName = paramPlan;
+      }
+
+      const rawAmount =
+        urlParams.get("amount") ??
+        urlParams.get("value") ??
+        urlParams.get("charged_amount");
+      const parsedAmount = parsePositiveAmount(rawAmount);
+
+      if (parsedAmount !== null) {
+        value = parsedAmount;
+      } else if (paramPlan) {
+        const basePlan = paramPlan.split("—")[0].trim().toLowerCase();
+        if (PLAN_DEFAULT_AMOUNTS[basePlan]) {
+          value = PLAN_DEFAULT_AMOUNTS[basePlan];
+        }
+      }
+
+      currency = normalizeCurrency(urlParams.get("currency"));
+      txRef =
+        urlParams.get("tx_ref")?.trim() ||
+        urlParams.get("transaction_id")?.trim() ||
+        null;
+    } catch {
+      // Keep safe defaults
+    }
+  }
+
+  const slug = planName
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+
+  return {
+    value,
+    currency,
+    planName,
+    contentId: slug ? `vervescale-${slug}` : "vervescale-media-buying",
+    txRef
+  };
+}
+
+function getCookieValue(name: string): string | undefined {
+  if (typeof document === "undefined") return undefined;
+  const prefix = `${name}=`;
+  for (const part of document.cookie.split(";")) {
+    const trimmed = part.trim();
+    if (trimmed.startsWith(prefix)) {
+      const raw = trimmed.slice(prefix.length);
+      try {
+        return decodeURIComponent(raw);
+      } catch {
+        return raw;
+      }
+    }
+  }
+  return undefined;
+}
+
+function getFbcValue(): string | undefined {
+  const existing = getCookieValue("_fbc");
+  if (existing) return existing;
+  if (typeof window === "undefined") return undefined;
+  try {
+    const fbclid = new URLSearchParams(window.location.search).get("fbclid")?.trim();
+    if (fbclid) {
+      return `fb.1.${Date.now()}.${fbclid}`;
+    }
+  } catch {}
+  return undefined;
+}
+
+function consumeStoredPurchaseUser() {
+  if (typeof window === "undefined") return undefined;
+  try {
+    const raw = sessionStorage.getItem("vs_last_purchase_user");
+    if (!raw) return undefined;
+    sessionStorage.removeItem("vs_last_purchase_user");
+    const parsed = JSON.parse(raw) as {
+      email?: string;
+      phone?: string;
+      name?: string;
+      txRef?: string;
+    };
+    return {
+      email: parsed.email,
+      phone: parsed.phone,
+      name: parsed.name,
+      external_id: parsed.txRef
+    };
+  } catch {
+    return undefined;
+  }
+}
+
+function ensureMetaPixel(pixelId: string) {
+  if (typeof window === "undefined") return;
+  const w = window as any;
+  if (typeof w.fbq === "function") return;
+
+  (function (f: any, b: Document, e: string, v: string) {
+    if (f.fbq) return;
+    const n: any = (f.fbq = function () {
+      n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments);
+    });
+    if (!f._fbq) f._fbq = n;
+    n.push = n;
+    n.loaded = true;
+    n.version = "2.0";
+    n.queue = [];
+    const t = b.createElement(e) as HTMLScriptElement;
+    t.async = true;
+    t.src = v;
+    const s = b.getElementsByTagName(e)[0];
+    if (s && s.parentNode) {
+      s.parentNode.insertBefore(t, s);
+    } else {
+      b.head.appendChild(t);
+    }
+  })(w, document, "script", "https://connect.facebook.net/en_US/fbevents.js");
+
+  w.fbq("init", pixelId);
+}
 
 const whatsappMessage =
   "Hi VerveScale Digital! I just completed my payment.\nQ: What is your name?\nA:\nQ: Which plan did you pay for?\nA:\nQ: What is your business / what are you selling?\nA:\nQ: What is your WhatsApp number?\nA:\nQ: What is your email?\nA:\nPlease confirm my payment. Thank you!";
@@ -7,8 +173,13 @@ const whatsappUrl =
   "https://wa.me/2348135831548?text=" + encodeURIComponent(whatsappMessage);
 
 export default function ThankYou() {
+  const hasTrackedRef = useRef(false);
+  const { value: initialValue, currency: initialCurrency } = resolvePurchaseDetails();
+  const fbNoscriptSrc = `https://www.facebook.com/tr?id=${META_PIXEL_ID}&ev=Purchase&cd[currency]=${encodeURIComponent(initialCurrency)}&cd[value]=${encodeURIComponent(String(initialValue))}&noscript=1`;
+
   useEffect(() => {
-    if (typeof window !== "undefined") {
+    if (typeof window !== "undefined" && !hasTrackedRef.current) {
+      hasTrackedRef.current = true;
       const partnerId = "10140962";
       (window as any)._linkedin_partner_id = partnerId;
       (window as any)._linkedin_data_partner_ids =
@@ -37,35 +208,97 @@ export default function ThankYou() {
         }
       }
 
-      let paymentValue = 75000;
-      let planName = "VerveScale Media Buying Plan";
-      try {
-        const urlParams = new URLSearchParams(window.location.search);
-        const paramAmount = urlParams.get("amount") || urlParams.get("value");
-        if (paramAmount && !isNaN(Number(paramAmount))) {
-          paymentValue = Number(paramAmount);
-        }
-        const paramPlan = urlParams.get("plan");
-        if (paramPlan) {
-          planName = paramPlan;
-        }
-      } catch {}
+      const {
+        value: paymentValue,
+        currency: paymentCurrency,
+        planName,
+        contentId,
+        txRef
+      } = resolvePurchaseDetails();
 
       if (typeof (window as any).lintrk === "function") {
         (window as any).lintrk("track");
       }
 
+      const eventId =
+        txRef || `vs_purchase_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+
+      ensureMetaPixel(META_PIXEL_ID);
+      const fbPurchaseParams = {
+        value: paymentValue,
+        currency: paymentCurrency,
+        content_type: "product",
+        content_ids: [contentId],
+        content_name: planName,
+        contents: [
+          {
+            id: contentId,
+            quantity: 1,
+            item_price: paymentValue
+          }
+        ],
+        num_items: 1
+      };
       if (typeof (window as any).fbq === "function") {
-        (window as any).fbq("track", "Purchase", {
-          currency: "NGN",
-          value: paymentValue
-        });
+        (window as any).fbq("track", "Purchase", fbPurchaseParams, { eventID: eventId });
+      }
+
+      const dedupeKey = txRef ? `vs_capi_sent_${txRef}` : null;
+      let alreadySentCapi = false;
+      try {
+        if (dedupeKey && sessionStorage.getItem(dedupeKey)) {
+          alreadySentCapi = true;
+        }
+      } catch {}
+
+      if (!alreadySentCapi) {
+        try {
+          if (dedupeKey) sessionStorage.setItem(dedupeKey, "1");
+        } catch {}
+
+        const purchaseUser = consumeStoredPurchaseUser();
+        const fbp = getCookieValue("_fbp");
+        const fbc = getFbcValue();
+        let testEventCode: string | undefined;
+        try {
+          testEventCode =
+            new URLSearchParams(window.location.search).get("test_event_code")?.trim() ||
+            undefined;
+        } catch {}
+
+        fetch("/api/meta-capi", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          keepalive: true,
+          body: JSON.stringify({
+            event_name: "Purchase",
+            event_id: eventId,
+            event_source_url: window.location.href,
+            value: paymentValue,
+            currency: paymentCurrency,
+            content_name: planName,
+            content_type: "product",
+            content_ids: [contentId],
+            contents: [
+              {
+                id: contentId,
+                quantity: 1,
+                item_price: paymentValue
+              }
+            ],
+            num_items: 1,
+            fbp,
+            fbc,
+            user: purchaseUser,
+            test_event_code: testEventCode
+          })
+        }).catch(() => {});
       }
 
       if (typeof (window as any).rdt === "function") {
         (window as any).rdt("track", "Purchase", {
-          currency: "NGN",
-          transactionId: "VS_" + Date.now(),
+          currency: paymentCurrency,
+          transactionId: txRef || "VS_" + Date.now(),
           value: paymentValue
         });
       }
@@ -132,13 +365,13 @@ export default function ThankYou() {
         const eventPayload = {
           content_type: "product",
           quantity: 1,
-          content_id: "vervescale-media-buying",
+          content_id: contentId,
           content_name: planName,
-          currency: "NGN",
+          currency: paymentCurrency,
           value: paymentValue,
           contents: [
             {
-              content_id: "vervescale-media-buying",
+              content_id: contentId,
               content_name: planName,
               quantity: 1,
               price: paymentValue
@@ -153,16 +386,25 @@ export default function ThankYou() {
       if (typeof (window as any).dataLayer !== "undefined") {
         (window as any).dataLayer.push({
           event: "purchase",
-          page_type: "thank_you"
+          page_type: "thank_you",
+          currency: paymentCurrency,
+          value: paymentValue,
+          transaction_id: txRef || undefined
         });
       }
       if (typeof (window as any).gtag === "function") {
         (window as any).gtag("event", "purchase", {
           event_category: "ecommerce",
-          event_label: "Purchase Completed"
+          event_label: "Purchase Completed",
+          currency: paymentCurrency,
+          value: paymentValue,
+          transaction_id: txRef || undefined
         });
         (window as any).gtag("event", "conversion", {
-          send_to: "AW-18590974384"
+          send_to: "AW-18590974384",
+          value: paymentValue,
+          currency: paymentCurrency,
+          transaction_id: txRef || undefined
         });
       }
     }
@@ -189,7 +431,7 @@ export default function ThankYou() {
           width="1"
           style={{ display: "none" }}
           alt=""
-          src="https://www.facebook.com/tr?id=1873021890505457&ev=Purchase&noscript=1"
+          src={fbNoscriptSrc}
         />
       </noscript>
       <style>{`
