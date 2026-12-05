@@ -30,6 +30,10 @@ interface CapiRequestBody {
     email?: string;
     phone?: string;
     name?: string;
+    city?: string;
+    state?: string;
+    zip?: string;
+    country?: string;
     external_id?: string;
   };
   test_event_code?: string;
@@ -93,6 +97,26 @@ function splitName(fullName: string): { firstName: string; lastName: string } {
     firstName: parts[0],
     lastName: parts.slice(1).join(" ")
   };
+}
+
+function decodeHeaderValue(raw: string | null): string {
+  if (!raw) return "";
+  const trimmed = raw.trim();
+  if (!trimmed) return "";
+  try {
+    return decodeURIComponent(trimmed);
+  } catch {
+    return trimmed;
+  }
+}
+
+function normalizeGeoToken(raw: string): string {
+  return raw
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
 }
 
 /**
@@ -164,6 +188,55 @@ export async function POST(request: Request): Promise<Response> {
   if (body.user?.external_id) {
     const externalId = body.user.external_id.trim();
     if (externalId) userData.external_id = [await sha256Hex(externalId)];
+  }
+
+  const rawCity =
+    body.user?.city ||
+    decodeHeaderValue(request.headers.get("x-vercel-ip-city")) ||
+    decodeHeaderValue(request.headers.get("cf-ipcity"));
+  const normalizedCity = rawCity ? normalizeGeoToken(rawCity) : "";
+  if (normalizedCity) userData.ct = [await sha256Hex(normalizedCity)];
+
+  const rawState =
+    body.user?.state ||
+    decodeHeaderValue(request.headers.get("x-vercel-ip-country-region")) ||
+    decodeHeaderValue(request.headers.get("cf-region-code"));
+  const normalizedState = rawState ? normalizeGeoToken(rawState) : "";
+  if (normalizedState) userData.st = [await sha256Hex(normalizedState)];
+
+  const rawZip =
+    body.user?.zip ||
+    decodeHeaderValue(request.headers.get("x-vercel-ip-postal-code")) ||
+    decodeHeaderValue(request.headers.get("cf-postal-code"));
+  const normalizedZip = rawZip ? normalizeGeoToken(rawZip) : "";
+  if (normalizedZip) userData.zp = [await sha256Hex(normalizedZip)];
+
+  const rawCountry =
+    body.user?.country ||
+    decodeHeaderValue(request.headers.get("x-vercel-ip-country")) ||
+    decodeHeaderValue(request.headers.get("cf-ipcountry"));
+  const normalizedCountry = rawCountry ? normalizeGeoToken(rawCountry) : "";
+  if (normalizedCountry) userData.country = [await sha256Hex(normalizedCountry)];
+
+  const hasRequiredUserData = Boolean(
+    userData.em ||
+      userData.ph ||
+      userData.ge ||
+      userData.db ||
+      userData.ln ||
+      userData.fn ||
+      userData.ct ||
+      userData.st ||
+      userData.zp
+  );
+
+  // Meta rejects CAPI events without at least one customer-information key (em, ph, fn, ln, ct, st, zp, etc.).
+  // Skip ViewContent/PageView if edge geo headers and user fields are all absent (e.g. bots or local dev).
+  if (!hasRequiredUserData && (eventName === "ViewContent" || eventName === "PageView")) {
+    return Response.json({
+      ok: true,
+      skipped: "missing_required_user_data"
+    });
   }
 
   const eventSourceUrl =

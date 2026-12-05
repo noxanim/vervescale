@@ -22,7 +22,55 @@ export interface MetaTrackingUser {
   email?: string;
   phone?: string;
   name?: string;
+  city?: string;
+  state?: string;
+  zip?: string;
+  country?: string;
   external_id?: string;
+}
+
+const STORED_USER_KEY = "vs_meta_user";
+
+export function getStoredMetaUser(): MetaTrackingUser | undefined {
+  if (typeof window === "undefined") return undefined;
+  try {
+    const raw = localStorage.getItem(STORED_USER_KEY);
+    if (!raw) return undefined;
+    const parsed = JSON.parse(raw) as MetaTrackingUser;
+    const cleaned: MetaTrackingUser = {};
+    if (parsed.email?.trim()) cleaned.email = parsed.email.trim();
+    if (parsed.phone?.trim()) cleaned.phone = parsed.phone.trim();
+    if (parsed.name?.trim()) cleaned.name = parsed.name.trim();
+    if (parsed.city?.trim()) cleaned.city = parsed.city.trim();
+    if (parsed.state?.trim()) cleaned.state = parsed.state.trim();
+    if (parsed.zip?.trim()) cleaned.zip = parsed.zip.trim();
+    if (parsed.country?.trim()) cleaned.country = parsed.country.trim();
+    if (parsed.external_id?.trim()) cleaned.external_id = parsed.external_id.trim();
+    return Object.keys(cleaned).length > 0 ? cleaned : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function saveMetaUser(user: MetaTrackingUser | undefined): void {
+  if (typeof window === "undefined" || !user) return;
+  try {
+    const existing = getStoredMetaUser() ?? {};
+    const merged: MetaTrackingUser = { ...existing };
+    if (user.email?.trim()) merged.email = user.email.trim();
+    if (user.phone?.trim()) merged.phone = user.phone.trim();
+    if (user.name?.trim()) merged.name = user.name.trim();
+    if (user.city?.trim()) merged.city = user.city.trim();
+    if (user.state?.trim()) merged.state = user.state.trim();
+    if (user.zip?.trim()) merged.zip = user.zip.trim();
+    if (user.country?.trim()) merged.country = user.country.trim();
+    if (user.external_id?.trim()) merged.external_id = user.external_id.trim();
+    if (Object.keys(merged).length > 0) {
+      localStorage.setItem(STORED_USER_KEY, JSON.stringify(merged));
+    }
+  } catch {
+    // Ignore storage errors (private browsing, quota, etc.)
+  }
 }
 
 export interface TrackMetaEventOptions {
@@ -174,6 +222,15 @@ export function trackMetaEvent(options: TrackMetaEventOptions): string {
     }
   }
 
+  if (options.user) {
+    saveMetaUser(options.user);
+  }
+  const mergedUser = (() => {
+    const stored = getStoredMetaUser();
+    if (!stored && !options.user) return undefined;
+    return { ...(stored ?? {}), ...(options.user ?? {}) };
+  })();
+
   if (!options.skipServer) {
     let testEventCode: string | undefined;
     try {
@@ -183,27 +240,36 @@ export function trackMetaEvent(options: TrackMetaEventOptions): string {
       // Ignore query string parsing error
     }
 
-    fetch("/api/meta-capi", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      keepalive: true,
-      body: JSON.stringify({
-        event_name: options.eventName,
-        event_id: eventId,
-        event_source_url: window.location.href,
-        value: validValue,
-        currency: validValue !== undefined ? currency : undefined,
-        content_name: contentName,
-        content_type: "product",
-        content_ids: [contentId],
-        contents: customData.contents,
-        num_items: 1,
-        fbp: getCookieValue("_fbp"),
-        fbc: getFbcValue(),
-        user: options.user,
-        test_event_code: testEventCode
-      })
-    }).catch(() => {});
+    const eventSourceUrl = window.location.href;
+    const sendServerEvent = () => {
+      fetch("/api/meta-capi", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        keepalive: true,
+        body: JSON.stringify({
+          event_name: options.eventName,
+          event_id: eventId,
+          event_source_url: eventSourceUrl,
+          value: validValue,
+          currency: validValue !== undefined ? currency : undefined,
+          content_name: contentName,
+          content_type: "product",
+          content_ids: [contentId],
+          contents: customData.contents,
+          num_items: 1,
+          fbp: getCookieValue("_fbp"),
+          fbc: getFbcValue(),
+          user: mergedUser,
+          test_event_code: testEventCode
+        })
+      }).catch(() => {});
+    };
+
+    if (!getCookieValue("_fbp") && options.eventName === "ViewContent") {
+      window.setTimeout(sendServerEvent, 300);
+    } else {
+      sendServerEvent();
+    }
   }
 
   return eventId;

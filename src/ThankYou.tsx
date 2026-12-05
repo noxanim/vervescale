@@ -4,10 +4,12 @@ import {
   META_PIXEL_ID,
   PLAN_DEFAULT_AMOUNTS,
   buildEventId,
+  getStoredMetaUser,
   normalizeCurrency,
   parsePositiveAmount,
   slugifyPlanId,
-  trackMetaEvent
+  trackMetaEvent,
+  type MetaTrackingUser
 } from "./lib/metaTracking";
 
 function resolvePurchaseDetails() {
@@ -59,27 +61,44 @@ function resolvePurchaseDetails() {
   };
 }
 
-function consumeStoredPurchaseUser() {
+function consumeStoredPurchaseUser(): MetaTrackingUser | undefined {
   if (typeof window === "undefined") return undefined;
+  const user: MetaTrackingUser = { ...(getStoredMetaUser() ?? {}) };
+
   try {
     const raw = sessionStorage.getItem("vs_last_purchase_user");
-    if (!raw) return undefined;
-    sessionStorage.removeItem("vs_last_purchase_user");
-    const parsed = JSON.parse(raw) as {
-      email?: string;
-      phone?: string;
-      name?: string;
-      txRef?: string;
-    };
-    return {
-      email: parsed.email,
-      phone: parsed.phone,
-      name: parsed.name,
-      external_id: parsed.txRef
-    };
+    if (raw) {
+      sessionStorage.removeItem("vs_last_purchase_user");
+      const parsed = JSON.parse(raw) as {
+        email?: string;
+        phone?: string;
+        name?: string;
+        txRef?: string;
+      };
+      if (parsed.email?.trim()) user.email = parsed.email.trim();
+      if (parsed.phone?.trim()) user.phone = parsed.phone.trim();
+      if (parsed.name?.trim()) user.name = parsed.name.trim();
+      if (parsed.txRef?.trim()) user.external_id = parsed.txRef.trim();
+    }
   } catch {
-    return undefined;
+    // Ignore sessionStorage errors
   }
+
+  try {
+    const urlParams = new URLSearchParams(window.location.search);
+    const paramEmail = (urlParams.get("email") || urlParams.get("customer_email"))?.trim();
+    const paramPhone = (urlParams.get("phone") || urlParams.get("phone_number"))?.trim();
+    const paramName = (urlParams.get("name") || urlParams.get("customer_name"))?.trim();
+    const paramTxRef = (urlParams.get("tx_ref") || urlParams.get("transaction_id"))?.trim();
+    if (paramEmail) user.email = paramEmail;
+    if (paramPhone) user.phone = paramPhone;
+    if (paramName) user.name = paramName;
+    if (paramTxRef) user.external_id = paramTxRef;
+  } catch {
+    // Ignore URLSearchParams errors
+  }
+
+  return Object.keys(user).length > 0 ? user : undefined;
 }
 
 const whatsappMessage =
